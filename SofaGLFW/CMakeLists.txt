@@ -17,7 +17,23 @@ if( UNIX AND NOT APPLE )
     endif ()
 endif ()
 
-sofa_find_package(glfw3 3.4 CONFIG QUIET)
+set(SOFAGLFW_GLFW3_MIN_VERSION 3.4)
+
+# SofaGLFW and SofaImGui are separate shared libraries that both call GLFW.
+# GLFW keeps its whole state (init flag, windows, contexts, callbacks) in globals,
+# so it must be a shared library: a static glfw gets duplicated into each DLL/.so,
+# leaving the ImGui backend talking to an uninitialized copy (broken GUI).
+# Probe the installed glfw in a child directory scope first, so that a rejected
+# static 'glfw' imported target does not clash with the fetched one.
+if(NOT TARGET glfw)
+    add_subdirectory(cmake/glfw3_probe ${CMAKE_CURRENT_BINARY_DIR}/glfw3_probe)
+    if(SOFAGLFW_GLFW3_PROBE_FOUND AND SOFAGLFW_GLFW3_PROBE_TYPE STREQUAL "STATIC_LIBRARY")
+        message(WARNING "${PROJECT_NAME}: ignoring static glfw3 found in ${glfw3_DIR}. "
+            "SofaGLFW requires a shared glfw so that all SOFA modules share the same GLFW state.")
+    elseif(SOFAGLFW_GLFW3_PROBE_FOUND)
+        sofa_find_package(glfw3 ${SOFAGLFW_GLFW3_MIN_VERSION} CONFIG QUIET)
+    endif()
+endif()
 
 if(TARGET glfw)
     if(CMAKE_SYSTEM_NAME STREQUAL Windows)
