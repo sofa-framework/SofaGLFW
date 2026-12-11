@@ -27,6 +27,7 @@
 #include <vector>
 #include <string>
 #include <mutex>
+#include <algorithm>
 
 #include <SofaImGui/guis/BaseAdditionalGUI.h>
 #include <SofaImGui/windows/WindowState.h>
@@ -43,36 +44,65 @@ class SOFAIMGUI_API AdditionalGUIRegistry
 {
     private:
         // List of registered additional GUI modules
-        std::vector<std::unique_ptr<BaseAdditionalGUI> > m_additionalGUIs;
+        std::vector<std::shared_ptr<BaseAdditionalGUI> > m_additionalGUIs;
 
         // Mutex to protect access to the additionalGUIs vector if there are multiple threads
-        std::mutex m_guiMutex;
+        mutable std::mutex m_guiMutex;
 
     public:
 
          /**
          * @brief Registers an instance of a GUI module.
          *
-         * @param gui Pointer to an instance of BaseAdditionalGui or derived class.
+         * @param gui Pointer to an instance of BaseAdditionalGui or derived class. The registry takes ownership.
          */
         bool registerAdditionalGUI(BaseAdditionalGUI* gui)
+        {
+            return registerAdditionalGUI(std::shared_ptr<BaseAdditionalGUI>(gui));
+        }
+
+        /**
+         * @brief Registers an instance of a GUI module, whose ownership is shared with the caller.
+         */
+        bool registerAdditionalGUI(std::shared_ptr<BaseAdditionalGUI> gui)
         {
             if (gui == nullptr)
             {
                 return false; // Avoid registering null pointers
             }
             std::lock_guard lock(m_guiMutex);
-            m_additionalGUIs.emplace_back(gui);
+            m_additionalGUIs.emplace_back(std::move(gui));
+            return true;
+        }
+
+        /**
+         * @brief Unregisters a GUI module. It is destroyed when no one else holds it, but not before the end
+         * of the current frame if it is being drawn.
+         *
+         * @return true if the GUI module was registered.
+         */
+        bool unregisterAdditionalGUI(const BaseAdditionalGUI* gui)
+        {
+            std::lock_guard lock(m_guiMutex);
+            const auto it = std::find_if(m_additionalGUIs.begin(), m_additionalGUIs.end(),
+                [gui](const auto& registered) { return registered.get() == gui; });
+            if (it == m_additionalGUIs.end())
+            {
+                return false;
+            }
+            m_additionalGUIs.erase(it);
             return true;
         }
 
         /**
          * @brief Returns the list of registered GUI modules.
          *
-         * @return const reference to the list of GUI pointers.
+         * @return a copy of the list of GUI pointers, which remains valid if GUI modules are registered or
+         * unregistered while it is used (e.g. by a GUI module while it is drawn).
          */
-        const std::vector<std::unique_ptr<BaseAdditionalGUI> >& getAllGUIs() const
+        std::vector<std::shared_ptr<BaseAdditionalGUI> > getAllGUIs() const
         {
+            std::lock_guard lock(m_guiMutex);
             return m_additionalGUIs;
         }
 };
@@ -81,7 +111,9 @@ class SOFAIMGUI_API MainAdditionGUIRegistry
 {
 public:
     static bool registerAdditionalGUI(BaseAdditionalGUI* gui);
-    static const std::vector<std::unique_ptr<BaseAdditionalGUI> >& getAllGUIs();
+    static bool registerAdditionalGUI(std::shared_ptr<BaseAdditionalGUI> gui);
+    static bool unregisterAdditionalGUI(const BaseAdditionalGUI* gui);
+    static std::vector<std::shared_ptr<BaseAdditionalGUI> > getAllGUIs();
 private:
     static AdditionalGUIRegistry &getInstance();
 };
