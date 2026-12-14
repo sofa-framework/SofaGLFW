@@ -8,6 +8,17 @@ list(APPEND CMAKE_PREFIX_PATH ${CMAKE_BINARY_DIR}/lib/cmake)
 sofa_find_package(SofaGLFW REQUIRED)
 sofa_find_package(Sofa.GL.Component.Rendering3D REQUIRED)
 
+# SofaImGui calls GLFW directly (ImGui backend), as SofaGLFW does. Both are shared
+# libraries, so they must share one GLFW state: a static glfw would be duplicated.
+if(TARGET glfw)
+    get_target_property(_sofaimgui_glfw_type glfw TYPE)
+    if(_sofaimgui_glfw_type STREQUAL "STATIC_LIBRARY")
+        message(FATAL_ERROR "${PROJECT_NAME}: SofaGLFW is linked against a static glfw. "
+            "SofaImGui requires a shared glfw: reconfigure SofaGLFW with "
+            "SOFAGLFW_REQUIRE_SHARED_GLFW=ON or with a shared glfw.")
+    endif()
+endif()
+
 option(SOFAIMGUI_FORCE_OPENGL2 "Force OpenGL2 mode (mandatory for MacOS). If false, OpenGL3 mode is activated (default)." OFF)
 if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
     set(SOFAIMGUI_FORCE_OPENGL2 ON CACHE BOOL "" FORCE)
