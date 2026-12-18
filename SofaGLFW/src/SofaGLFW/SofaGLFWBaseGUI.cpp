@@ -1112,14 +1112,13 @@ void SofaGLFWBaseGUI::cursor_position_callback(GLFWwindow* window, double xpos, 
 
     auto currentSofaWindow = s_mapWindows.find(window);
 
-    if (shiftPressed && currentSofaWindow != s_mapWindows.end() && currentSofaWindow->second)
+    if (shiftPressed && gui->getPickHandler())
     {
-        for (const auto button : {GLFW_MOUSE_BUTTON_LEFT, GLFW_MOUSE_BUTTON_MIDDLE, GLFW_MOUSE_BUTTON_RIGHT})
+        // Move the picking ray on every mouse move while SHIFT is held, so the element under the mouse is picked (and highlighted) before any click.
+        if (auto rootNode = gui->getRootNode())
         {
-            if (glfwGetMouseButton(window, button) == GLFW_PRESS)
-            {
-                currentSofaWindow->second->mouseEvent(window,gui->m_viewPortWidth,gui->m_viewPortHeight, button, 1, 1, gui->m_translatedCursorPos[0], gui->m_translatedCursorPos[1]);
-            }
+            gui->getPickHandler()->activateRay(gui->m_viewPortWidth, gui->m_viewPortHeight, rootNode.get());
+            gui->moveRayPickInteractor(static_cast<int>(gui->m_translatedCursorPos[0]), static_cast<int>(gui->m_translatedCursorPos[1]));
         }
     }
 
