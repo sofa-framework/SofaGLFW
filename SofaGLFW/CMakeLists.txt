@@ -17,7 +17,28 @@ if( UNIX AND NOT APPLE )
     endif ()
 endif ()
 
-sofa_find_package(glfw3 3.4 CONFIG QUIET)
+set(SOFAGLFW_GLFW3_MIN_VERSION 3.4)
+
+# GLFW keeps its whole state (init flag, windows, contexts, callbacks) in globals.
+# A static glfw is fine as long as SofaGLFW is the only shared library calling it.
+# If another shared library linked to SofaGLFW also calls GLFW directly, a static
+# glfw would be duplicated into each DLL/.so, each with its own uninitialized state:
+# a shared glfw is then required.
+option(SOFAGLFW_REQUIRE_SHARED_GLFW
+    "Ignore a static glfw and fetch a shared one. Turn OFF to accept a static glfw when no other shared library calls GLFW directly."
+    ON)
+
+# Probe the installed glfw in a child directory scope first, so that a rejected
+# static 'glfw' imported target does not clash with the fetched one.
+if(NOT TARGET glfw)
+    add_subdirectory(cmake/glfw3_probe ${CMAKE_CURRENT_BINARY_DIR}/glfw3_probe)
+    if(SOFAGLFW_REQUIRE_SHARED_GLFW AND SOFAGLFW_GLFW3_PROBE_FOUND AND SOFAGLFW_GLFW3_PROBE_TYPE STREQUAL "STATIC_LIBRARY")
+        message(WARNING "${PROJECT_NAME}: ignoring static glfw3 found in ${glfw3_DIR}. "
+            "SOFAGLFW_REQUIRE_SHARED_GLFW is ON: a shared glfw is required so that all libraries calling GLFW share the same state.")
+    elseif(SOFAGLFW_GLFW3_PROBE_FOUND)
+        sofa_find_package(glfw3 ${SOFAGLFW_GLFW3_MIN_VERSION} CONFIG QUIET)
+    endif()
+endif()
 
 if(TARGET glfw)
     if(CMAKE_SYSTEM_NAME STREQUAL Windows)
