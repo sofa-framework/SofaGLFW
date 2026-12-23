@@ -123,14 +123,18 @@ void showVectorWidget(Data<T>& data)
         showVecTableHeader(data);
         ImGui::TableHeadersRow();
 
-        auto accessor = helper::getWriteAccessor(data);
+        /// Data is written only on a real edit: a write access triggers the callbacks even if nothing changes
+        const auto& values = data.getValue();
 
-        if (renderExpandedTableRows(accessor, tableLabel, [](unsigned int i, const std::string& label, auto& element) {
-            return showLine(i, label, element);
-        }))
-        {
-            data.updateIfDirty();
-        }
+        renderExpandedTableRows(values, tableLabel, [&data](unsigned int i, const std::string& label, const auto& element) {
+            auto editedElement = element;
+            const bool isEdited = showLine(i, label, editedElement);
+            if (isEdited)
+            {
+                helper::getWriteAccessor(data)[i] = editedElement;
+            }
+            return isEdited;
+        });
 
         ImGui::EndTable();
     }
