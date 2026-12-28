@@ -30,15 +30,32 @@ namespace sofaimgui::guis
 
 bool MainAdditionGUIRegistry::registerAdditionalGUI(BaseAdditionalGUI *gui)
 {
-    const auto registrationSuccessful = getInstance().registerAdditionalGUI(gui);
+    return registerAdditionalGUI(std::shared_ptr<BaseAdditionalGUI>(gui));
+}
+
+bool MainAdditionGUIRegistry::registerAdditionalGUI(std::shared_ptr<BaseAdditionalGUI> gui)
+{
+    const std::string name = gui ? gui->getWindowName() : std::string();
+    const auto registrationSuccessful = getInstance().registerAdditionalGUI(std::move(gui));
     if (registrationSuccessful)
     {
-        msg_info("MainAdditionGUIRegistry") << "Registered GUI \"" << gui->getWindowName() << "\"";
+        msg_info("MainAdditionGUIRegistry") << "Registered GUI \"" << name << "\"";
     }
     return registrationSuccessful;
 }
 
-const std::vector<std::unique_ptr<BaseAdditionalGUI>> &
+bool MainAdditionGUIRegistry::unregisterAdditionalGUI(const BaseAdditionalGUI* gui)
+{
+    const std::string name = gui ? gui->getWindowName() : std::string();
+    const auto unregistrationSuccessful = getInstance().unregisterAdditionalGUI(gui);
+    if (unregistrationSuccessful)
+    {
+        msg_info("MainAdditionGUIRegistry") << "Unregistered GUI \"" << name << "\"";
+    }
+    return unregistrationSuccessful;
+}
+
+std::vector<std::shared_ptr<BaseAdditionalGUI>>
 MainAdditionGUIRegistry::getAllGUIs()
 {
     return getInstance().getAllGUIs();
