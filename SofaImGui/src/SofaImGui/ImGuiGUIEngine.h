@@ -59,6 +59,7 @@ public:
     void terminate() override;
     bool isTerminated() const override { return m_isTerminated; };
     bool dispatchMouseEvents() override;
+    bool dispatchKeyboardEvents() override;
     void contentScaleChanged(float xscale, float yscale) override;
     void setSimulation(sofa::core::sptr<sofa::simulation::Node>& groot, const std::string& filename = std::string("")) override;
 
