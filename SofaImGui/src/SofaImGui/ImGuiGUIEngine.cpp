@@ -1027,6 +1027,12 @@ bool ImGuiGUIEngine::dispatchMouseEvents()
     return !ImGui::GetIO().WantCaptureMouse || isMouseOnViewport;
 }
 
+bool ImGuiGUIEngine::dispatchKeyboardEvents()
+{
+    // Key events can still arrive after terminate(), when the ImGui context is destroyed
+    return m_isTerminated || !ImGui::GetIO().WantTextInput;
+}
+
 void ImGuiGUIEngine::contentScaleChanged(float xscale, float yscale)
 {
     SOFA_UNUSED(xscale);

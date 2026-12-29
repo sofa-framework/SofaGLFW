@@ -62,6 +62,8 @@ Using the SHIFT key, you activate the scene interactions such as the mouse inter
 
 Using the SHIFT + CTRL keys, you will trigger events on key pressed/released.
 
+With the ImGui GUI, keyboard shortcuts and key pressed events are disabled while a text field is being edited.
+
 
 ### Command Line Options
 

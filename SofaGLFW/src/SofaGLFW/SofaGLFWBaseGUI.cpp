@@ -774,6 +774,12 @@ void SofaGLFWBaseGUI::key_callback(GLFWwindow* window, int key, int scancode, in
         return;
     }
 
+    // Releases are always handled, otherwise a key or a picking ray could remain active
+    if (action != GLFW_RELEASE && !currentGUI->getGUIEngine()->dispatchKeyboardEvents())
+    {
+        return;
+    }
+
     auto rootNode = currentGUI->getRootNode();
     if (!rootNode)
     {
