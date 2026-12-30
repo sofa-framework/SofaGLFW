@@ -197,7 +197,7 @@ namespace windows
     }
 
     void drawDatasAsExpandable(std::vector<sofa::core::BaseData*> & datas,
-                               std::set<sofa::core::objectmodel::BaseObject*>& focusedComponents)
+                               std::set<sofa::core::objectmodel::Base*>& focusedComponents)
     {
         for (auto& data : datas)
         {
@@ -324,16 +324,42 @@ namespace windows
         }
     }
 
+    namespace
+    {
+        using ComponentSet = std::set<sofa::core::objectmodel::Base*>;
+
+        void findAttachedComponents(sofa::core::objectmodel::BaseObject* object, const ComponentSet& candidates, ComponentSet& attached)
+        {
+            if (candidates.contains(object))
+                attached.insert(object);
+            for (const auto& slave : object->getSlaves())
+                findAttachedComponents(slave.get(), candidates, attached);
+        }
+
+        /// Insert in @p attached the candidates found in the graph under @p node.
+        /// The candidates may have been deleted, so they are only compared by address. Even a cast from
+        /// BaseObject* to Base* is not allowed: it reads the object, because Base is a virtual base class.
+        void findAttachedComponents(sofa::simulation::Node* node, const ComponentSet& candidates, ComponentSet& attached)
+        {
+            if (candidates.contains(node))
+                attached.insert(node);
+            for (const auto& object : node->object)
+                findAttachedComponents(object.get(), candidates, attached);
+            for (const auto& child : node->child)
+                findAttachedComponents(child.get(), candidates, attached);
+        }
+    }
+
     void showSceneGraph(sofa::core::sptr<sofa::simulation::Node> groot,
                         const char* const& windowNameSceneGraph,
                         std::set<sofa::core::objectmodel::Base*>& openedComponents,
-                        std::set<sofa::core::objectmodel::BaseObject*>& focusedComponents,
+                        std::set<sofa::core::objectmodel::Base*>& focusedComponents,
                         std::set<sofa::core::objectmodel::Base*>& currentSelection,
                         WindowState& winManagerSceneGraph, WindowState& winManagerSelectionDescription)
     {
         std::set<sofa::core::objectmodel::Base*> componentToOpen;
 
-        // Clear all raw pointer sets when the scene root changes (e.g. reload / close)
+        // Clear all raw pointer sets when the scene root changes (e.g. reload)
         // to avoid dereferencing dangling pointers from the previous scene.
         static std::map<sofa::core::objectmodel::Base*, int> resizeWindow;
         static sofa::simulation::Node* s_lastGroot = nullptr;
@@ -345,6 +371,23 @@ namespace windows
             resizeWindow.clear();
             winManagerSelectionDescription.setState(false);
             s_lastGroot = groot.get();
+        }
+
+        // Components can also be deleted while the root remains the same (e.g. simulation closed,
+        // or component removed by a script).
+        ComponentSet candidates = openedComponents;
+        candidates.insert(focusedComponents.begin(), focusedComponents.end());
+        candidates.insert(currentSelection.begin(), currentSelection.end());
+        if (!candidates.empty())
+        {
+            ComponentSet attached;
+            findAttachedComponents(groot.get(), candidates, attached);
+
+            const auto isDetached = [&attached](auto* component) { return !attached.contains(component); };
+            std::erase_if(openedComponents, isDetached);
+            std::erase_if(focusedComponents, isDetached);
+            std::erase_if(currentSelection, isDetached);
+            std::erase_if(resizeWindow, [&isDetached](const auto& entry) { return isDetached(entry.first); });
         }
 
         if (*winManagerSceneGraph.getStatePtr())
@@ -576,16 +619,7 @@ namespace windows
                 openedComponents.erase(it);
             }
             resizeWindow.erase(toRemove.back());
-            auto boPtrToRemove = dynamic_cast<sofa::core::objectmodel::BaseObject *>(toRemove.back());
-            if(boPtrToRemove)
-            {
-              auto itBo = focusedComponents.find(boPtrToRemove);
-              if (itBo != focusedComponents.end())
-              {
-                  focusedComponents.erase(itBo);
-
-              }
-            }
+            focusedComponents.erase(toRemove.back());
             toRemove.pop_back();
         }
     }
@@ -593,7 +627,7 @@ namespace windows
     void showSelection(sofa::core::sptr<sofa::simulation::Node> groot,
                         const char* const& windowNameSelectionDescription,
                         std::set<sofa::core::objectmodel::Base*>& currentSelection,
-                        std::set<sofa::core::objectmodel::BaseObject*>& focusedComponents,
+                        std::set<sofa::core::objectmodel::Base*>& focusedComponents,
                         WindowState& winSelectionDescription)
     {
         SOFA_UNUSED(groot);

@@ -41,7 +41,7 @@ namespace windows
         void showSceneGraph(sofa::core::sptr<sofa::simulation::Node> groot,
                             const char* const& windowNameSceneGraph,
                             std::set<sofa::core::objectmodel::Base*>& openedComponents,
-                            std::set<sofa::core::objectmodel::BaseObject*>& focusedComponents,
+                            std::set<sofa::core::objectmodel::Base*>& focusedComponents,
                             std::set<sofa::core::objectmodel::Base*>& currentSelection,
                             WindowState& winManagerSceneGraph, WindowState& winManagerSelectionDescription);
 
@@ -59,13 +59,13 @@ namespace windows
     void showSelection(sofa::core::sptr<sofa::simulation::Node> groot,
                         const char* const& windowNameSelectionDescription,
                         std::set<sofa::core::objectmodel::Base*>& currentSelection,
-                        std::set<sofa::core::objectmodel::BaseObject*>& focusedComponents,
+                        std::set<sofa::core::objectmodel::Base*>& focusedComponents,
                         WindowState& winSelectionDescription);
 
     //Utilitaries to draw the graph
     bool drawExpandableObject(sofa::core::objectmodel::Base * obj, bool isNodeHighlighted, const char* icon, const ImVec4 objectColor,  std::set<sofa::core::objectmodel::Base*>& componentToOpen, const std::set<sofa::core::objectmodel::Base*>& currentSelection, sofa::core::objectmodel::Base*  &clickedObject);
     bool drawNonExpandableObject(sofa::core::objectmodel::Base * obj, bool isObjectHighlighted, const char* icon, const ImVec4 objectColor,  std::set<sofa::core::objectmodel::Base*>& componentToOpen, const std::set<sofa::core::objectmodel::Base*>& currentSelection, sofa::core::objectmodel::Base*  &clickedObject);
-    void drawDatasAsExpandable(std::vector<sofa::core::BaseData*> & datas,  std::set<sofa::core::objectmodel::BaseObject*>& focusedComponents);
+    void drawDatasAsExpandable(std::vector<sofa::core::BaseData*> & datas,  std::set<sofa::core::objectmodel::Base*>& focusedComponents);
     void drawObjectLinks(sofa::core::objectmodel::Base* component);
     void drawObjectInfos(sofa::core::objectmodel::Base* component);
 
